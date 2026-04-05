@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% block title %}{{ movie.title }} — BookMyShow{% endblock %}
+{% block extra_css %}
+<style>
+.detail-hero{
+  background:linear-gradient(to bottom,var(--surface2),var(--bg));
+  border-bottom:1px solid var(--border);
+  padding:40px 0;
+}
+.detail-grid{display:grid;grid-template-columns:260px 1fr;gap:36px;align-items:start}
+@media(max-width:768px){.detail-grid{grid-template-columns:1fr}}
+.poster-wrap{border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+.poster-img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.poster-placeholder{width:100%;aspect-ratio:2/3;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:72px}
+.movie-title{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:800;margin-bottom:10px;line-height:1.2}
+.meta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.meta-item{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted)}
+.rating-badge{
+  display:flex;align-items:center;gap:5px;
+  background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.2);
+  color:var(--gold);padding:4px 12px;border-radius:99px;font-weight:700;font-size:13.5px;
+}
+.genres{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.desc{color:#b0b0c0;font-size:15px;line-height:1.75;margin-bottom:24px}
+.trailer-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:8px;
+  background:var(--surface2);border:1px solid var(--border);
+  font-size:13.5px;font-weight:600;color:var(--text);
+  transition:.15s;margin-bottom:24px;cursor:pointer;
+}
+.trailer-btn:hover{border-color:var(--accent);color:var(--accent)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px}
+.info-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:4px}
+.info-val{font-weight:700;font-size:.95rem}
+.price-val{font-size:1.3rem;color:var(--red2)}
+
+/* SEAT PICKER */
+.seat-section{padding:40px 0}
+.seat-section-title{font-size:1.2rem;font-weight:800;margin-bottom:6px}
+.seat-section-sub{font-size:13.5px;color:var(--muted);margin-bottom:28px}
+.screen{
+  background:linear-gradient(to bottom,rgba(229,57,53,.3),transparent);
+  border:2px solid rgba(229,57,53,.4);border-bottom:none;
+  height:10px;border-radius:60% 60% 0 0;
+  margin:0 auto 32px;max-width:600px;
+  position:relative;
+}
+.screen::after{
+  content:'SCREEN';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);
+  font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.12em;
+}
+.seat-grid{display:flex;flex-direction:column;gap:8px;align-items:center;margin-bottom:32px}
+.seat-row{display:flex;gap:6px;align-items:center}
+.row-label{width:20px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);flex-shrink:0;font-family:monospace}
+.seat{
+  width:32px;height:28px;border-radius:6px 6px 3px 3px;
+  background:var(--surface2);border:1.5px solid var(--border);
+  cursor:pointer;transition:.15s;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;color:transparent;font-weight:700;
+}
+.seat:hover:not(.occupied){background:rgba(229,57,53,.2);border-color:var(--accent)}
+.seat.selected{background:var(--accent);border-color:var(--accent);color:#fff}
+.seat.occupied{background:var(--border);border-color:var(--border);cursor:not-allowed;opacity:.5}
+.seat-gap{width:16px}
+
+.seat-legend{display:flex;gap:20px;justify-content:center;margin-bottom:28px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.legend-box{width:20px;height:18px;border-radius:4px 4px 2px 2px}
+.leg-avail{background:var(--surface2);border:1.5px solid var(--border)}
+.leg-sel{background:var(--accent);border-color:var(--accent)}
+.leg-occ{background:var(--border);opacity:.5}
+
+.booking-summary{
+  position:sticky;bottom:24px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:20px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;flex-wrap:wrap;
+  box-shadow:0 8px 32px rgba(0,0,0,.4);
+}
+.summary-info{font-size:14px}
+.summary-seats{font-weight:700;font-size:1rem;margin-bottom:4px}
+.summary-price{color:var(--red2);font-size:1.3rem;font-weight:800}
+.btn-confirm{
+  padding:12px 28px;border-radius:9px;
+  background:var(--accent);color:#fff;
+  font-size:15px;font-weight:800;border:none;cursor:pointer;
+  transition:.15s;font-family:inherit;
+}
+.btn-confirm:hover{background:#cc3333}
+.btn-confirm:disabled{opacity:.4;cursor:not-allowed}
+
+/* TRAILER MODAL */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);
+  z-index:999;display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.open{display:flex}
+.modal-box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:20px;width:90%;max-width:720px;
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:22px;line-height:1}
+.modal-close:hover{color:var(--text)}
+.trailer-frame{width:100%;aspect-ratio:16/9;border-radius:8px;background:#000}
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="detail-hero">
+  <div class="container">
+    <div class="detail-grid">
+      <div class="poster-wrap">
+        {% if movie.poster %}
+          <img class="poster-img" src="{{ movie.poster.url }}" alt="{{ movie.title }}">
+        {% else %}
+          <div class="poster-placeholder">🎬</div>
+        {% endif %}
+      </div>
+      <div>
+        <div class="movie-title">{{ movie.title }}</div>
+        <div class="meta-row">
+          {% if movie.rating > 0 %}
+            <div class="rating-badge">★ {{ movie.rating }}/10</div>
+          {% endif %}
+          <span class="meta-item">🕐 {{ movie.duration_minutes }} min</span>
+          <span class="meta-item">📅 {{ movie.release_date|date:"d M Y" }}</span>
+        </div>
+        <div class="genres">
+          {% for g in movie.genre.all %}<span class="tag badge-red">{{ g.name }}</span>{% endfor %}
+          {% for l in movie.language.all %}<span class="tag">{{ l.name }}</span>{% endfor %}
+        </div>
+        {% if movie.description %}
+          <p class="desc">{{ movie.description }}</p>
+        {% endif %}
+        {% if movie.trailer_url %}
+          <button class="trailer-btn" onclick="openTrailer()">▶ Watch Trailer</button>
+        {% endif %}
+        <div class="info-grid">
+          <div class="info-card">
+            <div class="info-label">Price per seat</div>
+            <div class="info-val price-val">₹{{ movie.price }}</div>
+          </div>
+          <div class="info-card">
+            <div class="info-label">Seats Available</div>
+            <div class="info-val">{{ booked_count }} / 100 booked</div>
+          </div>
+        </div>
+        {% if user.is_authenticated %}
+          <a class="btn btn-primary" href="#book-seats">🎟 Select Seats</a>
+        {% else %}
+          <a class="btn btn-primary" href="{% url 'users:login' %}?next={{ request.path }}">Login to Book</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if user.is_authenticated %}
+<div id="book-seats" class="seat-section">
+  <div class="container">
+    <div class="seat-section-title">Select Your Seats</div>
+    <div class="seat-section-sub">Click seats to select. Green = selected, Grey = occupied.</div>
+
+    <div class="screen"></div>
+
+    <form method="post" action="{% url 'movies:book' movie.pk %}" id="bookingForm">
+      {% csrf_token %}
+      <input type="hidden" name="seats" id="seatsInput">
+
+      <div class="seat-grid">
+        {% for row in seat_layout %}
+        <div class="seat-row">
+          <div class="row-label">{{ forloop.counter0|add:65|stringformat:"c" }}</div>
+          {% for seat in row %}
+            {% if forloop.counter == 6 %}<div class="seat-gap"></div>{% endif %}
+            <div
+              class="seat {% if seat.occupied %}occupied{% endif %}"
+              data-seat="{{ seat.name }}"
+              onclick="toggleSeat(this)"
+              title="{{ seat.name }}"
+            >✓</div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="seat-legend">
+        <div class="legend-item"><div class="legend-box leg-avail"></div>Available</div>
+        <div class="legend-item"><div class="legend-box leg-sel"></div>Selected</div>
+        <div class="legend-item"><div class="legend-box leg-occ"></div>Occupied</div>
+      </div>
+
+      <div class="booking-summary" id="summary" style="display:none">
+        <div class="summary-info">
+          <div class="summary-seats" id="summarySeats">0 seats selected</div>
+          <div id="summaryList" style="font-size:12.5px;color:var(--muted)"></div>
+        </div>
+        <div>
+          <div class="summary-price" id="summaryPrice">₹0</div>
+        </div>
+        <button class="btn-confirm" type="submit" id="confirmBtn" disabled>Confirm Booking →</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if movie.trailer_url %}
+<div class="modal-overlay" id="trailerModal" onclick="closeTrailer(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span style="font-weight:700">{{ movie.title }} — Trailer</span>
+      <button class="modal-close" onclick="closeTrailer()">✕</button>
+    </div>
+    <iframe class="trailer-frame" id="trailerFrame" src="" frameborder="0" allowfullscreen></iframe>
+  </div>
+</div>
+{% endif %}
+
+<script>
+const PRICE = {{ movie.price }};
+let selected = new Set();
+
+function toggleSeat(el) {
+  if (el.classList.contains('occupied')) return;
+  const seat = el.dataset.seat;
+  if (selected.has(seat)) {
+    selected.delete(seat);
+    el.classList.remove('selected');
+  } else {
+    selected.add(seat);
+    el.classList.add('selected');
+  }
+  updateSummary();
+}
+
+function updateSummary() {
+  const count = selected.size;
+  const summary = document.getElementById('summary');
+  const confirmBtn = document.getElementById('confirmBtn');
+  summary.style.display = count > 0 ? 'flex' : 'none';
+  document.getElementById('summarySeats').textContent = count + ' seat' + (count !== 1 ? 's' : '') + ' selected';
+  document.getElementById('summaryList').textContent = [...selected].sort().join(', ');
+  document.getElementById('summaryPrice').textContent = '₹' + (count * PRICE).toLocaleString('en-IN');
+  document.getElementById('seatsInput').value = [...selected].join(',');
+  confirmBtn.disabled = count === 0;
+}
+
+{% if movie.trailer_url %}
+function openTrailer() {
+  document.getElementById('trailerFrame').src = "{{ movie.get_embed_url }}?autoplay=1";
+  document.getElementById('trailerModal').classList.add('open');
+}
+function closeTrailer(e) {
+  if (!e || e.target === document.getElementById('trailerModal') || e.currentTarget.classList.contains('modal-close')) {
+    document.getElementById('trailerFrame').src = '';
+    document.getElementById('trailerModal').classList.remove('open');
+  }
+}
+{% endif %}
+</script>
+{% endblock %}

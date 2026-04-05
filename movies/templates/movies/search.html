@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Search: {{ query }} — BookMyShow{% endblock %}
+{% block extra_css %}
+<style>
+.search-head{padding:36px 0 24px;border-bottom:1px solid var(--border);margin-bottom:32px}
+.search-title{font-size:1.4rem;font-weight:800}
+.search-sub{color:var(--muted);font-size:14px;margin-top:4px}
+.movies-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px}
+.movie-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:.2s;cursor:pointer}
+.movie-card:hover{transform:translateY(-3px);border-color:rgba(229,57,53,.3)}
+.movie-poster{width:100%;height:240px;object-fit:cover;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:52px}
+.movie-body{padding:14px}
+.movie-title{font-weight:700;font-size:.9rem;margin-bottom:6px}
+.movie-price{font-size:13px;font-weight:700;color:var(--red2);margin-bottom:10px}
+.btn-book{width:100%;padding:9px;border-radius:7px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:inherit}
+.empty{text-align:center;padding:80px;color:var(--muted)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="search-head">
+    <div class="search-title">
+      {% if query %}Search results for "{{ query }}"
+      {% else %}Search Movies{% endif %}
+    </div>
+    <div class="search-sub">{{ movies.count }} result{{ movies.count|pluralize }} found</div>
+  </div>
+
+  {% if movies %}
+  <div class="movies-grid">
+    {% for movie in movies %}
+    <div class="movie-card" onclick="location.href='{% url 'movies:detail' movie.pk %}'">
+      {% if movie.poster %}<img class="movie-poster" src="{{ movie.poster.url }}" alt="{{ movie.title }}">
+      {% else %}<div class="movie-poster">🎬</div>{% endif %}
+      <div class="movie-body">
+        <div class="movie-title">{{ movie.title }}</div>
+        <div class="movie-price">₹{{ movie.price }} / seat</div>
+        <button class="btn-book">View & Book</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif query %}
+  <div class="empty">
+    <div style="font-size:48px;margin-bottom:16px">🔍</div>
+    <h3 style="color:var(--text);font-weight:700;margin-bottom:8px">No results for "{{ query }}"</h3>
+    <p>Try a different search term or <a href="{% url 'movies:home' %}" style="color:var(--accent)">browse all movies</a></p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

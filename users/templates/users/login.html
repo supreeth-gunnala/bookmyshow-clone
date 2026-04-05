@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Login — BookMyShow{% endblock %}
+{% block extra_css %}
+<style>
+.auth-wrap{max-width:420px;margin:60px auto;padding:0 24px}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px}
+.auth-logo{font-size:28px;margin-bottom:6px}
+.auth-title{font-size:1.4rem;font-weight:800;margin-bottom:4px}
+.auth-sub{color:var(--muted);font-size:13.5px;margin-bottom:28px}
+.field{margin-bottom:18px}
+label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.06em}
+input[type=text],input[type=password],input[type=email]{
+  width:100%;padding:11px 14px;
+  background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:8px;font-size:14px;color:var(--text);
+  font-family:inherit;transition:.15s;
+}
+input:focus{outline:none;border-color:var(--accent);background:rgba(229,57,53,.05)}
+.btn-full{
+  width:100%;padding:13px;border-radius:9px;
+  background:var(--accent);color:#fff;
+  font-size:15px;font-weight:800;border:none;
+  cursor:pointer;font-family:inherit;transition:.15s;margin-top:4px;
+}
+.btn-full:hover{background:#cc3333}
+.auth-foot{text-align:center;margin-top:20px;font-size:13.5px;color:var(--muted)}
+.auth-foot a{color:var(--accent);font-weight:700}
+.error-msg{color:#f87171;font-size:12.5px;margin-top:6px;background:rgba(239,68,68,.08);padding:8px 12px;border-radius:6px;border:1px solid rgba(239,68,68,.15)}
+.errorlist{list-style:none;color:#f87171;font-size:12px;margin-top:5px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">🎬</div>
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Log in to book your favourite movies</div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="field"><label>Username</label><input type="text" name="username" autofocus required></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required></div>
+      {% if form.errors %}<div class="error-msg">Invalid username or password. Please try again.</div>{% endif %}
+      <button class="btn-full" type="submit">Log In</button>
+    </form>
+    <div class="auth-foot">New here? <a href="{% url 'users:signup' %}">Create an account</a></div>
+  </div>
+</div>
+{% endblock %}
